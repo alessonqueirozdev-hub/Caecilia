@@ -10,7 +10,9 @@ open and the owner's other rules are in
 This rule comes before every other one.
 
 - **Clean up after every build or test run you finish.** Run `cargo clean`
-  (or delete `target/`) in each folder or worktree you built in. A Rust
+  (or delete `target/`) in each folder or worktree you built in, as
+  long as no other session or build is using that `target/` at that
+  moment. If one may be, leave it to whoever is building there and say so. A Rust
   `target/` here easily reaches several gigabytes; a worktree of the
   framework's reached 20 GB.
 - **Build lean while you work:**
