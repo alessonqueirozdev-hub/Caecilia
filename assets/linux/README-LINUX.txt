@@ -12,7 +12,7 @@ What is in this folder
   caecilia.png             its icon (512 x 512)
   plugins/Caecilia.clap    the instrument as a CLAP plugin
   plugins/Caecilia.vst3/   the instrument as a VST 3 plugin
-  BUILD-INFO.txt           what it was built from
+  BUILD-INFO.txt           what it was built from (the exact commits)
   LICENSE, NOTICE, THIRD_PARTY_NOTICES.md
 
 The application carries everything it needs, including the Bach demonstrations:

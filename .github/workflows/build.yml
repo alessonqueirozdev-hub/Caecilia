@@ -77,10 +77,10 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       CARGO_TERM_COLOR: always
-      # The framework's X11 application windows (ADR 0028, part 4) are what
-      # lets the standalone open its console on Linux. Until they are in
-      # Manguebyte's main, build against their branch; then make this `main`.
-      MANGUEBYTE_REF: ${{ inputs.manguebyte_ref || 'claude/x11-app-windows-b8e3d7' }}
+      # The framework's X11 application windows (ADR 0028, part 4), in
+      # Manguebyte's main, are what lets the standalone open its console on
+      # Linux. The exact commit is printed below and kept in BUILD-INFO.txt.
+      MANGUEBYTE_REF: ${{ inputs.manguebyte_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
 
