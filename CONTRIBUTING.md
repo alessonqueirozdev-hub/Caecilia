@@ -63,8 +63,10 @@ gigabytes of disk.
 
 If Caecilia stops compiling after a `git pull`, update your Manguebyte clone too.
 
-Windows is the platform `main` is built and tested on today. Manguebyte only opens
-windows on Windows so far, so the console can't run on Linux or macOS yet.
+Windows is the platform `main` is built and tested on today. Linux builds in CI too
+(on Ubuntu, with ALSA's development files: `sudo apt install libasound2-dev`), and
+the console runs there on the framework's X11 windows. Manguebyte has no windows on
+macOS yet, so the console can't run there.
 
 ## Everyday commands
 

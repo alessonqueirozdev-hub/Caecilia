@@ -115,7 +115,7 @@ checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
 name = "caecilia-engine"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "caecilia-model",
  "caecilia-synth",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "caecilia-installer"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "lzma-rust2",
  "manguebyte-gfx",
@@ -143,14 +143,14 @@ dependencies = [
 
 [[package]]
 name = "caecilia-model"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "caecilia-plugin"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "caecilia-engine",
  "caecilia-model",
@@ -174,14 +174,14 @@ dependencies = [
 
 [[package]]
 name = "caecilia-registration"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "caecilia-model",
 ]
 
 [[package]]
 name = "caecilia-synth"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "caecilia-model",
  "caecilia-wind",
@@ -190,7 +190,7 @@ dependencies = [
 
 [[package]]
 name = "caecilia-tools"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "caecilia-model",
  "caecilia-registration",
@@ -201,7 +201,7 @@ dependencies = [
 
 [[package]]
 name = "caecilia-wind"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "caecilia-model",
 ]

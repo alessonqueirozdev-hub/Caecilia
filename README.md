@@ -31,8 +31,8 @@ Copyright (c) 2026 Alesson Queiroz and the Caecilia contributors.
 ![The Caecilia console: drawstop jambs, registration, demonstrations and keyboards](docs/images/console-night.png)
 
 > **Early alpha.** Caecilia plays today, as a standalone app and as VST3 and CLAP
-> plugins, with a Windows installer. The sound is the main work in progress, and
-> this is the best moment to help shape it.
+> plugins, on Windows (with an installer) and on Linux (a `.tar.gz`). The sound is
+> the main work in progress, and this is the best moment to help shape it.
 
 ## Built on Manguebyte
 
@@ -72,10 +72,34 @@ too**.
 
 ## Try it
 
-Download the installer from [Releases](https://github.com/alessonqueirozdev-hub/Caecilia/releases).
-Windows is available now. Linux and macOS will follow once the console runs there.
-The installer is not signed yet, so Windows SmartScreen may warn you: choose
-**More info**, then **Run anyway**.
+Download from [Releases](https://github.com/alessonqueirozdev-hub/Caecilia/releases).
+macOS will follow once the console runs there.
+
+**Windows.** Run `Caecilia-Setup-<version>-x64.exe`. The installer is not signed
+yet, so SmartScreen may warn you: choose **More info**, then **Run anyway**.
+
+**Linux (x86_64, X11 or Wayland through XWayland).** Download
+`Caecilia-<version>-linux-x86_64.tar.gz`, then:
+
+```bash
+tar xzf Caecilia-*-linux-x86_64.tar.gz
+cd Caecilia-*-linux-x86_64
+./caecilia
+```
+
+It needs only ALSA's library (`libasound2`) and a glibc 2.35 or newer, which is
+Ubuntu 22.04, Debian 12 and Fedora 36 or newer. The plugins are in `plugins/`:
+
+```bash
+mkdir -p ~/.clap ~/.vst3
+cp plugins/Caecilia.clap ~/.clap/
+cp -r plugins/Caecilia.vst3 ~/.vst3/
+```
+
+The package's `README-LINUX.txt` also shows how to add Caecilia to your menu. Known
+limits on Linux today: no file open/save dialog yet (pass an organ with
+`./caecilia --organ my.organ.json`), and the plugin's editor window in Linux hosts
+is not tried yet. Try it and [tell us what you find](https://github.com/alessonqueirozdev-hub/Caecilia/issues/new?template=bug_report.yml).
 
 ## Build it
 
@@ -102,7 +126,9 @@ cargo test --profile caecilia --workspace
 ```
 
 The first build compiles the whole framework, so it takes a while and a few
-gigabytes of disk. No test opens an audio device.
+gigabytes of disk. No test opens an audio device. On Linux you also need ALSA's
+development files (`libasound2-dev` on Debian and Ubuntu); CI builds the Linux
+package this way, with the framework's X11 windows.
 
 ## Help build it
 

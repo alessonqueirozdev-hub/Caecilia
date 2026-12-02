@@ -6,6 +6,9 @@
 # host, and the standalone application; uploads the bundles and the
 # application; builds the installer (caecilia-dist) and uploads it too.
 #
+# The same on Linux, and the standalone, the CLAP and the VST3 bundles packed
+# as Caecilia-<version>-linux-x86_64.tar.gz (assets/linux/package.sh).
+#
 # Caecilia depends on Manguebyte by path while both are developed side by
 # side (`../manguebyte/crates/...` in Cargo.toml), so the job checks the
 # framework out beside this repository. No test opens an audio device.
@@ -66,3 +69,64 @@ jobs:
             target\bundled\Caecilia.vst3
             target\caecilia-release\caecilia.exe
             target\installer\Caecilia-Setup-*.exe
+
+  linux:
+    name: Linux (tests, bundles, standalone, package)
+    # The oldest runner image there is, so the program runs on as many
+    # systems as possible: it needs the glibc of the system it was built on.
+    runs-on: ubuntu-22.04
+    env:
+      CARGO_TERM_COLOR: always
+      # The framework's X11 application windows (ADR 0028, part 4) are what
+      # lets the standalone open its console on Linux. Until they are in
+      # Manguebyte's main, build against their branch; then make this `main`.
+      MANGUEBYTE_REF: ${{ inputs.manguebyte_ref || 'claude/x11-app-windows-b8e3d7' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out Manguebyte where Cargo.toml expects it
+        run: |
+          git init ../manguebyte
+          git -C ../manguebyte remote add origin https://github.com/alessonqueirozdev-hub/manguebyte.git
+          git -C ../manguebyte fetch --depth 1 origin "$MANGUEBYTE_REF"
+          git -C ../manguebyte checkout --detach FETCH_HEAD
+          echo "Manguebyte $MANGUEBYTE_REF is $(git -C ../manguebyte rev-parse HEAD)"
+
+      # ALSA is the only system library the build needs (as in Manguebyte's
+      # own Linux jobs); the console talks to X11 by itself.
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --profile caecilia --workspace --all-targets --features caecilia-plugin/standalone -- -D warnings
+
+      - name: Tests
+        run: cargo test --profile caecilia --workspace
+
+      - name: Bundles (cargo mangue)
+        run: cargo run --release --manifest-path ../manguebyte/crates/cargo-mangue/Cargo.toml -- mangue bundle -p caecilia-plugin --profile caecilia-release --format clap,vst3
+
+      - name: The bundles in a host
+        run: cargo run --profile caecilia-release -p caecilia-plugin --example host_check -- target/bundled/Caecilia.clap target/bundled/Caecilia.vst3
+
+      - name: Standalone application
+        run: cargo build --profile caecilia-release -p caecilia-plugin --features standalone --bin caecilia
+
+      - name: Package
+        run: assets/linux/package.sh ../manguebyte
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Caecilia-linux
+          path: |
+            target/package/Caecilia-*-linux-x86_64.tar.gz
+            target/package/Caecilia-*-linux-x86_64.tar.gz.sha256
+          if-no-files-found: error

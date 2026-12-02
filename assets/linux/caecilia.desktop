@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Caecilia
+GenericName=Virtual pipe organ
+Comment=A virtual pipe organ: every pipe is calculated as it sounds
+Exec=caecilia
+Icon=caecilia
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Music;
+Keywords=organ;pipe organ;synthesizer;midi;
+StartupWMClass=caecilia
