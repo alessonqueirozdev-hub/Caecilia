@@ -313,10 +313,17 @@ fn objects<'a>(
 
 /// A spectrum file's path, relative and staying inside the organ's folder.
 /// An organ file travels; one that could name an absolute path, or climb out
-/// with `..`, would read its recipient's disk.
+/// with `..`, would read its recipient's disk. A Windows path (`C:/x`,
+/// `\\server\x`) is refused wherever the file is read, since Linux and macOS
+/// take those as plain names, and the same file read on Windows would
+/// leave the folder.
 fn safe_relative(p: &str) -> bool {
     let path = Path::new(p);
+    let bytes = p.as_bytes();
+    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
     !p.is_empty()
+        && !drive
+        && !p.starts_with('\\')
         && path
             .components()
             .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))

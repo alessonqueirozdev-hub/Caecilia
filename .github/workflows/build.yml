@@ -111,7 +111,7 @@ jobs:
         run: cargo clippy --profile caecilia --workspace --exclude caecilia-installer --all-targets --features caecilia-plugin/standalone -- -D warnings
 
       - name: Tests
-        run: cargo test --profile caecilia --workspace --exclude caecilia-installer
+        run: cargo test --profile caecilia --workspace --exclude caecilia-installer --no-fail-fast
 
       - name: Bundles (cargo mangue)
         run: cargo run --release --manifest-path ../manguebyte/crates/cargo-mangue/Cargo.toml -- mangue bundle -p caecilia-plugin --profile caecilia-release --format clap,vst3
