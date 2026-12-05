@@ -6,8 +6,9 @@
 # host, and the standalone application; uploads the bundles and the
 # application; builds the installer (caecilia-dist) and uploads it too.
 #
-# The same on Linux, and the standalone, the CLAP and the VST3 bundles packed
-# as Caecilia-<version>-linux-x86_64.tar.gz (assets/linux/package.sh).
+# The same on Linux, with the bundles' console opened in a host's X11 window
+# under Xvfb, and the standalone, the CLAP and the VST3 bundles packed as
+# Caecilia-<version>-linux-x86_64.tar.gz (assets/linux/package.sh).
 #
 # Caecilia depends on Manguebyte by path while both are developed side by
 # side (`../manguebyte/crates/...` in Cargo.toml), so the job checks the
@@ -77,9 +78,10 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       CARGO_TERM_COLOR: always
-      # The framework's X11 application windows (ADR 0028, part 4), in
-      # Manguebyte's main, are what lets the standalone open its console on
-      # Linux. The exact commit is printed below and kept in BUILD-INFO.txt.
+      # The framework's X11 application windows (ADR 0028, part 4) and its
+      # editors in a host's X11 window (part 3), in Manguebyte's main, are
+      # what lets the console open on Linux, standalone and in a host. The
+      # exact commit is printed below and kept in BUILD-INFO.txt.
       MANGUEBYTE_REF: ${{ inputs.manguebyte_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
@@ -93,9 +95,10 @@ jobs:
           echo "Manguebyte $MANGUEBYTE_REF is $(git -C ../manguebyte rev-parse HEAD)"
 
       # ALSA is the only system library the build needs (as in Manguebyte's
-      # own Linux jobs); the console talks to X11 by itself.
+      # own Linux jobs); the console talks to X11 by itself. Xvfb is the X
+      # server the plugin's console is opened on below.
       - name: System libraries
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev xvfb xauth
 
       - name: Rust toolchain
         run: |
@@ -118,6 +121,21 @@ jobs:
 
       - name: The bundles in a host
         run: cargo run --profile caecilia-release -p caecilia-plugin --example host_check -- target/bundled/Caecilia.clap target/bundled/Caecilia.vst3
+
+      # The console inside a host's X11 window (Manguebyte ADR 0028, part 3),
+      # through CLAP and VST 3, as Manguebyte's own x11_editors tests do.
+      - name: The bundles' console in a host's window under Xvfb
+        run: >-
+          xvfb-run -a -s "-screen 0 2560x2560x24"
+          cargo run --profile caecilia-release -p caecilia-plugin --example editor_check -- target/bundled/Caecilia.clap target/bundled/Caecilia.vst3
+
+      # A digest of every sample of a fixed passage: equal digests, the same
+      # sound, bit for bit (examples/sound_check.rs). On one core, where the
+      # voices have no late thread to be dropped by.
+      - name: The sound's digest
+        run: |
+          cargo build --profile caecilia-release -p caecilia-plugin --example sound_check
+          taskset -c 0 target/caecilia-release/examples/sound_check target/bundled/Caecilia.clap target/bundled/Caecilia.vst3
 
       - name: Standalone application
         run: cargo build --profile caecilia-release -p caecilia-plugin --features standalone --bin caecilia
