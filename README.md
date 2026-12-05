@@ -96,10 +96,11 @@ cp plugins/Caecilia.clap ~/.clap/
 cp -r plugins/Caecilia.vst3 ~/.vst3/
 ```
 
-The package's `README-LINUX.txt` also shows how to add Caecilia to your menu. Known
-limits on Linux today: no file open/save dialog yet (pass an organ with
-`./caecilia --organ my.organ.json`), and the plugin's editor window in Linux hosts
-is not tried yet. Try it and [tell us what you find](https://github.com/alessonqueirozdev-hub/Caecilia/issues/new?template=bug_report.yml).
+The package's `README-LINUX.txt` also shows how to add Caecilia to your menu. Organ
+files go in `~/.config/caecilia/organs`, where the console's Organs page finds them
+(or pass one with `./caecilia --organ my.organ.json`). The plugin's console opens
+inside a Linux host's window, which every build checks on a virtual X server; no
+Linux DAW has been tried yet. Try it and [tell us what you find](https://github.com/alessonqueirozdev-hub/Caecilia/issues/new?template=bug_report.yml).
 
 ## Build it
 

@@ -40,7 +40,10 @@ page. The session (organ, drawstops, pistons, level) is kept in
 ~/.config/caecilia/session.txt and restored on the next start. Closing the
 window quits.
 
-To play an organ file of your own:
+To play an organ file of your own, put it in ~/.config/caecilia/organs (make
+the folder if it is not there): the console's Organs page lists every
+.organ.json there, beside the organs the instrument carries, and plays the one
+you choose. Or name it when you start:
 
   ./caecilia --organ my-organ.organ.json
 
@@ -70,14 +73,13 @@ Then rescan plugins in your host. To remove them, delete those two files.
 Known limits of this build
 --------------------------
 
-  * There is no file open or save dialog yet. Organ files are chosen on the
-    command line with --organ, as above.
-  * The plugins load and sound in a plain test host (every build is checked
-    that way), but they have not been tried in a Linux DAW, and their editor
-    window may not open in a Linux host yet: the part of the framework that
-    puts a plugin's window in a Linux host is not in this build. The sound
-    works without it, and the plugin can still be played from its host's own
-    controls.
+  * Organ files are chosen on the Organs page from the organs folder above,
+    or with --organ; the console has no "open file" button (on Windows
+    neither).
+  * The plugins load and sound in a plain test host, and their console opens
+    inside a host's X11 window and keeps running there, resized, closed and
+    opened again: every build is checked that way, on a virtual X server.
+    They have not been tried in a Linux DAW yet.
   * X11 only (through XWayland on Wayland), as said above.
   * The window sets no icon of its own: your taskbar may show a generic one
     until the menu entry above is installed.

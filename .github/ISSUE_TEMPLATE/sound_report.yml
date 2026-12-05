@@ -51,4 +51,4 @@ body:
     id: version
     attributes:
       label: Version and how you play it
-      placeholder: 2.0.0-alpha.1, standalone on Windows 11 or Linux
+      placeholder: 2.0.0-alpha.2, standalone on Windows 11 or Linux
