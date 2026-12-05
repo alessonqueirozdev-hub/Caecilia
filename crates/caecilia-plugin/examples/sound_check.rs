@@ -24,7 +24,9 @@
 //! FNV-1a digest of the samples' bits.
 //!
 //! Two builds whose lines show the same digests produced the same samples,
-//! bit for bit. The same build must show the same digests every time it
+//! bit for bit. Compare builds made by the same compiler for the same kind
+//! of machine: another compiler may round differently, and its digests differ
+//! with the sound unchanged. The same build must show the same digests every time it
 //! runs: the instrument has nothing random that is not seeded.
 
 #![allow(unsafe_code)]
