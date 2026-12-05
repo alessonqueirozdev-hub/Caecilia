@@ -242,9 +242,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Some(Ok(console)) => {
             println!("The console is open; closing it quits.");
             println!("Settings chooses the sound card and the MIDI ports.");
+            // The Organs page's "Open file..." shows the system's dialog
+            // for the console's window.
+            caecilia_plugin::serve_organ_dialog_through(console.dialogs());
             if let Some(app) = &app {
                 app.run()?;
             }
+            caecilia_plugin::stop_serving_organ_dialog();
             drop(console);
             caecilia_plugin::stop_serving_devices();
         }

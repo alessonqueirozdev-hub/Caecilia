@@ -280,3 +280,114 @@ fn the_day_s_light_is_chosen_and_the_session_keeps_it() {
     again.load_state(&state).unwrap();
     assert!(again.params().console_day());
 }
+
+/// Where the console's pictures go.
+fn pictures() -> PathBuf {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("console");
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn with_no_file_dialog_the_organs_page_says_where_to_put_the_file() {
+    // As in a plugin host, or on a desktop with no file dialog service.
+    caecilia_plugin::stop_serving_organ_dialog();
+    let mut c = Console::open(Harness::<Caecilia>::new(48000.0, 256));
+    c.click(Role::Button, "Organs");
+    assert!(c.find(Role::Button, "Open file\u{2026}").is_some());
+    let png = c.ui.pixels().expect("drawn").encode_png().unwrap();
+    std::fs::write(pictures().join("console-library-open-file@1x.png"), png).unwrap();
+
+    c.click(Role::Button, "Open file\u{2026}");
+    let library = c.says("Wind");
+    assert!(
+        library.contains("; No file dialog on this system: put the file in "),
+        "{library}"
+    );
+    // Nothing else changed: the same organ, the library still open.
+    assert_eq!(c.h.plugin_mut().organ().name, "Caecilia Pipe Organ");
+    assert!(library.starts_with("Organs: "), "{library}");
+    let png = c.ui.pixels().expect("drawn").encode_png().unwrap();
+    std::fs::write(pictures().join("console-library-no-dialog@1x.png"), png).unwrap();
+}
+
+#[test]
+fn an_organ_opened_through_the_dialog_plays_and_is_listed_as_playing() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("organs")
+        .join("opened");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("Chamber.organ.json"), CHAMBER).unwrap();
+    let chosen = dir.join("Chamber.organ.json");
+    let asked = Rc::new(RefCell::new(0));
+    let count = Rc::clone(&asked);
+    caecilia_plugin::serve_organ_dialog(move |_| {
+        *count.borrow_mut() += 1;
+        caecilia_plugin::OrganChoice::Chosen(chosen.clone())
+    });
+
+    let mut c = Console::open(Harness::<Caecilia>::new(48000.0, 256));
+    c.click(Role::Button, "Organs");
+    c.click(Role::Button, "Open file\u{2026}");
+    caecilia_plugin::stop_serving_organ_dialog();
+    assert_eq!(*asked.borrow(), 1);
+    assert!(
+        c.says("Title").starts_with("Chamber organ"),
+        "{}",
+        c.says("Title")
+    );
+    // The library stays open, the organ in it, marked as playing.
+    let library = c.says("Wind");
+    assert!(library.starts_with("Organs: "), "{library}");
+    assert!(library.contains("Chamber (playing)"), "{library}");
+    let row = c.get(Role::Button, "Organ Chamber");
+    assert_eq!(row.node.state.checked, Some(true));
+    assert!(c.find(Role::Button, "Great C4").is_some());
+    let png = c.ui.pixels().expect("drawn").encode_png().unwrap();
+    std::fs::write(pictures().join("console-library-opened@1x.png"), png).unwrap();
+}
+
+#[test]
+fn cancelling_the_dialog_changes_nothing() {
+    caecilia_plugin::serve_organ_dialog(|_| caecilia_plugin::OrganChoice::Cancelled);
+    let mut c = Console::open(Harness::<Caecilia>::new(48000.0, 256));
+    c.click(Role::Button, "Organs");
+    let before = c.says("Wind");
+    c.click(Role::Button, "Open file\u{2026}");
+    caecilia_plugin::stop_serving_organ_dialog();
+    assert_eq!(c.says("Wind"), before);
+    assert_eq!(c.h.plugin_mut().organ().name, "Caecilia Pipe Organ");
+}
+
+#[test]
+fn an_unreadable_file_chosen_in_the_dialog_says_why_and_changes_nothing() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("organs")
+        .join("unreadable");
+    std::fs::create_dir_all(&dir).unwrap();
+    let broken = dir.join("Broken.organ.json");
+    std::fs::write(&broken, "{ \"name\": \"Broken\", ").unwrap();
+    caecilia_plugin::serve_organ_dialog(move |_| {
+        caecilia_plugin::OrganChoice::Chosen(broken.clone())
+    });
+    let mut c = Console::open(Harness::<Caecilia>::new(48000.0, 256));
+    c.click(Role::Button, "Organs");
+    c.click(Role::Button, "Open file\u{2026}");
+    let library = c.says("Wind");
+    assert!(library.contains("; Broken: "), "{library}");
+    assert_eq!(c.h.plugin_mut().organ().name, "Caecilia Pipe Organ");
+
+    // A dialog that fails says so too.
+    caecilia_plugin::serve_organ_dialog(|_| {
+        caecilia_plugin::OrganChoice::Failed("the portal answered 5".into())
+    });
+    c.click(Role::Button, "Open file\u{2026}");
+    caecilia_plugin::stop_serving_organ_dialog();
+    let library = c.says("Wind");
+    assert!(
+        library.contains("; The file dialog failed: the portal answered 5"),
+        "{library}"
+    );
+    let png = c.ui.pixels().expect("drawn").encode_png().unwrap();
+    std::fs::write(pictures().join("console-library-error@1x.png"), png).unwrap();
+}

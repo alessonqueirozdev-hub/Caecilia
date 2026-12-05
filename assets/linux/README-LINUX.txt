@@ -43,7 +43,8 @@ window quits.
 To play an organ file of your own, put it in ~/.config/caecilia/organs (make
 the folder if it is not there): the console's Organs page lists every
 .organ.json there, beside the organs the instrument carries, and plays the one
-you choose. Or name it when you start:
+you choose. Its "Open file..." button opens one from any folder through your
+desktop's file dialog (the XDG desktop portal). Or name it when you start:
 
   ./caecilia --organ my-organ.organ.json
 
@@ -73,9 +74,10 @@ Then rescan plugins in your host. To remove them, delete those two files.
 Known limits of this build
 --------------------------
 
-  * Organ files are chosen on the Organs page from the organs folder above,
-    or with --organ; the console has no "open file" button (on Windows
-    neither).
+  * "Open file..." needs the desktop's file dialog service
+    (xdg-desktop-portal with a backend such as xdg-desktop-portal-gtk); without
+    it, and in the plugins' console inside a host, the Organs page says to put
+    the file in the organs folder instead.
   * The plugins load and sound in a plain test host, and their console opens
     inside a host's X11 window and keeps running there, resized, closed and
     opened again: every build is checked that way, on a virtual X server.

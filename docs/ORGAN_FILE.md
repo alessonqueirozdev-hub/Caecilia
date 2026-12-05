@@ -54,6 +54,12 @@ caecilia-organ-file --check my-organ.organ.json      # every error and warning
 caecilia --organ my-organ.organ.json                 # play it, standalone
 ```
 
+In the console, the Organs page lists the organs the instrument carries and
+every `.organ.json` in the organs folder (`%APPDATA%\Caecilia\Organs` on
+Windows, `~/.config/caecilia/organs` on Linux, or `CAECILIA_ORGANS`); in the
+standalone, its *Open file…* button opens one from anywhere through the system's
+file dialog, and it plays at once.
+
 A plugin in a host reads the file named by the environment variable
 `CAECILIA_ORGAN`; without it, or if the file does not load (the reason goes to
 the host's log), it plays the demonstration organ. A file saved with a UTF-8

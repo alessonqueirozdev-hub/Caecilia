@@ -97,7 +97,8 @@ cp -r plugins/Caecilia.vst3 ~/.vst3/
 ```
 
 The package's `README-LINUX.txt` also shows how to add Caecilia to your menu. Organ
-files go in `~/.config/caecilia/organs`, where the console's Organs page finds them
+files go in `~/.config/caecilia/organs`, where the console's Organs page finds them;
+its *Open file…* button opens one from anywhere through the desktop's file dialog
 (or pass one with `./caecilia --organ my.organ.json`). The plugin's console opens
 inside a Linux host's window, which every build checks on a virtual X server; no
 Linux DAW has been tried yet. Try it and [tell us what you find](https://github.com/alessonqueirozdev-hub/Caecilia/issues/new?template=bug_report.yml).

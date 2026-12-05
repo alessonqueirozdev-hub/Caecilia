@@ -1221,9 +1221,10 @@ fn status_plan(
     (chips, buttons)
 }
 
-/// A status button, lit when what it opens is open.
+/// A status button, lit when what it opens is open: a pill as tall as `r`
+/// (30 in the top bar), its label in the middle.
 pub(crate) fn status_button(scene: &mut Scene, look: &Look, r: Rect, label: &str, primary: bool) {
-    let shape = RoundedRect::new(r, 15.0);
+    let shape = RoundedRect::new(r, r.height / 2.0);
     if primary {
         let stops = [
             Stop::new(0.0, look.brass_light),
@@ -1240,7 +1241,7 @@ pub(crate) fn status_button(scene: &mut Scene, look: &Look, r: Rect, label: &str
         scene,
         label,
         style(12.5, 600.0, ink),
-        Point::new(r.center().x, r.y + 7.0),
+        Point::new(r.center().x, r.y + (r.height - 16.0) / 2.0),
         0.5,
     );
 }

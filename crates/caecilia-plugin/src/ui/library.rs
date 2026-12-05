@@ -48,6 +48,15 @@ fn name_of(path: &Path) -> String {
     file.get(..cut).unwrap_or(file).to_string()
 }
 
+/// The organ in the file at `path`, as the library lists it.
+pub(crate) fn entry_of(path: &Path) -> Entry {
+    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    Entry {
+        name: name_of(&path),
+        path: Some(path),
+    }
+}
+
 /// The file the installer leaves in the organs folder, to copy and edit.
 const INSTALLED_EXAMPLE: &str = "caecilia-pipe-organ.organ.json";
 

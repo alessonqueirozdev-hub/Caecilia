@@ -34,8 +34,9 @@ people who know pipe acoustics.
 ## Next: everywhere
 
 - [x] A Linux build with the console (a `.tar.gz`: standalone, CLAP and VST3), on
-  Manguebyte's X11 windows. Still to come there: file dialogs, plugin editors in
-  Linux hosts, and a try in real DAWs.
+  Manguebyte's X11 windows, its console in Linux hosts (2.0.0-alpha.2), and the
+  Organs page's *Open file…* through the desktop's file dialog. Still to come
+  there: that dialog in a plugin's console inside a host, and a try in real DAWs.
 - [ ] A macOS release, with the console. Manguebyte needs Cocoa windows first; the
   installers are in
   [pull request #2](https://github.com/alessonqueirozdev-hub/Caecilia/pull/2).

@@ -19,12 +19,12 @@ use manguebyte_ui::{
 
 use super::actions;
 use super::bench::{BENCH, bench};
-use super::controls::{jamb_view, pedalboard, shoes, status};
+use super::controls::{jamb_view, pedalboard, shoes, status, status_button};
 use super::demos::{self, tour_row};
 use super::live::{Item, live};
 use super::paint::{arrow, gauge, heading, panel, polygon, style, text, width_of};
 use super::registration::registration;
-use super::snapshot::{DemosView, ModelsView, Snapshot, Source};
+use super::snapshot::{DemosView, Foot, ModelsView, Snapshot, Source};
 use super::sound;
 
 thread_local! {
@@ -50,6 +50,74 @@ fn library_rows(size: Size, count: usize) -> Vec<Rect> {
             )
         })
         .collect()
+}
+
+/// The button at the end of the library's foot line, which opens an organ
+/// file through the system's dialog.
+const OPEN_FILE: &str = "Open file\u{2026}";
+
+/// Where that button goes: at the right end of the foot line, a small pill
+/// of the top bar's kind.
+fn open_file_rect(size: Size) -> Rect {
+    let w = width_of(OPEN_FILE, style(12.5, 600.0, manguebyte_gfx::Color::BLACK)) + 28.0;
+    Rect::new(size.width - 20.0 - w, size.height - 31.0, w, 24.0)
+}
+
+/// Open an organ file through the system's dialog, starting in the organs
+/// folder: the organ chosen plays at once and the library, staying open,
+/// lists it as playing. Cancelled, nothing changes; with no dialog here,
+/// the foot line says where to put the file instead.
+fn open_organ_file(cx: &mut manguebyte_ui::EventCx<'_>, here: &Source) {
+    let folder = super::library::organs_folder();
+    let start = folder.as_deref().filter(|f| f.is_dir());
+    match crate::organ_dialog::ask(start) {
+        crate::OrganChoice::Chosen(path) => {
+            let entry = super::library::entry_of(&path);
+            match actions::load_organ(cx.context(), here.shared(), &entry) {
+                Ok(()) => here.rescan_library(),
+                Err(e) => here.library_message(Some(Foot::Error(format!("{}: {e}", entry.name)))),
+            }
+        }
+        crate::OrganChoice::Cancelled => {}
+        crate::OrganChoice::NoDialog => {
+            let folder = folder.map_or_else(
+                || "the organs folder".to_string(),
+                |f| f.display().to_string(),
+            );
+            here.library_message(Some(Foot::Note(format!(
+                "No file dialog on this system: put the file in {folder}"
+            ))));
+        }
+        crate::OrganChoice::Failed(e) => {
+            here.library_message(Some(Foot::Error(format!("The file dialog failed: {e}"))));
+        }
+    }
+}
+
+/// The library's foot line in `room`: a line that ends with the organs
+/// `folder` loses the start of the folder's path first, so that what it
+/// says stays whole; any other loses its own start.
+fn fit_foot(line: String, folder: &str, s: manguebyte_gfx::TextStyle, room: f32) -> String {
+    if width_of(&line, s) <= room {
+        return line;
+    }
+    let mut line = line;
+    if let Some(said) = line.strip_suffix(folder).filter(|_| !folder.is_empty()) {
+        let said = said.to_string();
+        let mut path: Vec<char> = folder.chars().collect();
+        while path.len() > 8 {
+            path.drain(..4);
+            let shorter = format!("{said}\u{2026}{}", path.iter().collect::<String>());
+            if width_of(&shorter, s) <= room {
+                return shorter;
+            }
+            line = shorter;
+        }
+    }
+    while width_of(&line, s) > room && line.chars().count() > 4 {
+        line = format!("\u{2026}{}", line.chars().skip(8).collect::<String>());
+    }
+    line
 }
 
 /// Where the demonstrations go: two columns of rows, in pages when there
@@ -271,9 +339,12 @@ fn draw_wind(size: Size, scene: &mut Scene, snapshot: &Snapshot) {
                 );
             }
         }
+        let button = open_file_rect(size);
+        status_button(scene, &look, button, OPEN_FILE, false);
         let more = library.entries.len().saturating_sub(rows.len());
         let foot = match (&library.message, more) {
-            (Some(message), _) => (message.clone(), look.set_red),
+            (Some(Foot::Error(message)), _) => (message.clone(), look.set_red),
+            (Some(Foot::Note(note)), _) => (note.clone(), look.accent),
             (None, 0) => (
                 format!("Organ files (.organ.json) are found in {}", library.folder),
                 look.muted,
@@ -281,10 +352,8 @@ fn draw_wind(size: Size, scene: &mut Scene, snapshot: &Snapshot) {
             (None, n) => (format!("and {n} more in {}", library.folder), look.muted),
         };
         let s = style(10.5, 450.0, foot.1);
-        let mut line = foot.0;
-        while width_of(&line, s) > size.width - 40.0 && line.chars().count() > 4 {
-            line = format!("\u{2026}{}", line.chars().skip(8).collect::<String>());
-        }
+        let room = button.x - 12.0 - 20.0;
+        let line = fit_foot(foot.0, &library.folder, s, room);
         text(scene, &line, s, Point::new(20.0, size.height - 26.0), 0.0);
         return;
     }
@@ -448,7 +517,7 @@ pub(crate) fn wind(source: &Rc<Source>) -> View {
                 .collect();
             let mut said = format!("Organs: {}", names.join(", "));
             if let Some(message) = &library.message {
-                said.push_str(&format!("; {message}"));
+                said.push_str(&format!("; {}", message.text()));
             }
             return said;
         }
@@ -533,7 +602,7 @@ pub(crate) fn wind(source: &Rc<Source>) -> View {
         let Some(library) = &s.library else {
             return Vec::new();
         };
-        library_rows(size, library.entries.len())
+        let mut items: Vec<Item> = library_rows(size, library.entries.len())
             .into_iter()
             .zip(&library.entries)
             .map(|(rect, (name, playing))| Item {
@@ -542,7 +611,14 @@ pub(crate) fn wind(source: &Rc<Source>) -> View {
                 checked: Some(*playing),
                 rect,
             })
-            .collect()
+            .collect();
+        items.push(Item {
+            role: Role::Button,
+            name: OPEN_FILE.into(),
+            checked: None,
+            rect: open_file_rect(size),
+        });
+        items
     })
     .input(move |cx, event, at, size, snapshot| {
         if snapshot.sound.is_some() || drag.is_some() {
@@ -602,6 +678,10 @@ pub(crate) fn wind(source: &Rc<Source>) -> View {
         let Some(library) = &snapshot.library else {
             return Handled::No;
         };
+        if open_file_rect(size).contains(at) {
+            open_organ_file(cx, &here);
+            return Handled::Yes;
+        }
         let rows = library_rows(size, library.entries.len());
         let Some(n) = rows.iter().position(|r| r.contains(at)) else {
             return Handled::No;
@@ -611,7 +691,7 @@ pub(crate) fn wind(source: &Rc<Source>) -> View {
         };
         match actions::load_organ(cx.context(), here.shared(), &entry) {
             Ok(()) => here.toggle_library(),
-            Err(e) => here.library_message(Some(format!("{}: {e}", entry.name))),
+            Err(e) => here.library_message(Some(Foot::Error(format!("{}: {e}", entry.name)))),
         }
         Handled::Yes
     })

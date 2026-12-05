@@ -38,6 +38,7 @@ mod demo;
 mod demo_files;
 mod devices;
 mod models;
+mod organ_dialog;
 mod params;
 mod sound;
 mod switch;
@@ -65,6 +66,10 @@ use manguebyte_plugin::{
 pub use console::{Action, Binding, ConsoleMemory, GENERALS, LEARN_SLOTS, Source};
 pub use controller::{Origin, Played, RegistrationController};
 pub use devices::{DeviceEntry, DeviceRequest, DevicesView, serve_devices, stop_serving_devices};
+pub use organ_dialog::{
+    OrganChoice, organ_file_dialog, serve_organ_dialog, serve_organ_dialog_through,
+    stop_serving_organ_dialog,
+};
 pub use params::{
     CaeciliaParams, KEY_NAMES, MAX_COUPLERS, TEMPERAMENT_NAMES, coupler_param_id, stop_param_id,
 };

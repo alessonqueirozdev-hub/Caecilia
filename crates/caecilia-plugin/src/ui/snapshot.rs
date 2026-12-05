@@ -226,8 +226,24 @@ type RegistrationText = (String, Vec<Step>, Vec<Why>);
 #[derive(Clone, PartialEq, Hash)]
 pub(crate) struct LibraryView {
     pub(crate) entries: Vec<(String, bool)>,
-    pub(crate) message: Option<String>,
+    pub(crate) message: Option<Foot>,
     pub(crate) folder: String,
+}
+
+/// What the library's foot line says in place of where organs are found:
+/// what went wrong (in red), or what to do instead.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub(crate) enum Foot {
+    Error(String),
+    Note(String),
+}
+
+impl Foot {
+    pub(crate) fn text(&self) -> &str {
+        match self {
+            Foot::Error(text) | Foot::Note(text) => text,
+        }
+    }
 }
 
 /// The demonstrations as the wind panel shows them while they are open:
@@ -434,8 +450,8 @@ pub(crate) struct Source {
     set_armed: Cell<bool>,
     /// The stop under the pointer, whose "why" the panel shows.
     focus: Cell<Option<usize>>,
-    /// The organ library, while it is open, and what went wrong last.
-    library: RefCell<Option<(Vec<Entry>, Option<String>)>>,
+    /// The organ library, while it is open, and what its foot line says.
+    library: RefCell<Option<(Vec<Entry>, Option<Foot>)>>,
     /// Whether the demonstrations are open.
     demos: Cell<bool>,
     models: Cell<bool>,
@@ -874,10 +890,22 @@ impl Source {
             .and_then(|(entries, _)| entries.get(n).cloned())
     }
 
-    /// What went wrong loading an organ, shown in the library.
-    pub(crate) fn library_message(&self, message: Option<String>) {
+    /// What the library's foot line says: what went wrong loading an
+    /// organ, or what to do instead.
+    pub(crate) fn library_message(&self, message: Option<Foot>) {
         if let Some((_, slot)) = self.library.borrow_mut().as_mut() {
             *slot = message;
+        }
+        self.refresh();
+    }
+
+    /// Look for organs again, the library staying open: an organ opened
+    /// from elsewhere is listed beside the others, marked as playing.
+    pub(crate) fn rescan_library(&self) {
+        if let Some((entries, message)) = self.library.borrow_mut().as_mut() {
+            let playing = self.shared.params.organ.path();
+            *entries = scan(playing.as_deref());
+            *message = None;
         }
         self.refresh();
     }

@@ -27,6 +27,10 @@
 //!   descriptor and no timer behind;
 //! - a plugin dropped with its console open takes the console with it.
 //!
+//! With `--hold <seconds>` before the bundles, the console stays open that
+//! long after it opens, for a person (or `xdotool` and a screenshot) to use
+//! and look at.
+//!
 //! It does not read back the pixels the server shows: that needs the X11
 //! protocol spoken here too, which Manguebyte's own tests do for its editors.
 //! Elsewhere than Linux it says so and does nothing.
@@ -63,7 +67,16 @@ mod linux {
     const SMALL: EditorSize = EditorSize::new(800, 560);
 
     pub fn main() {
-        let paths: Vec<String> = std::env::args().skip(1).collect();
+        let mut paths: Vec<String> = std::env::args().skip(1).collect();
+        let mut hold = Duration::from_millis(1500);
+        if paths.first().map(String::as_str) == Some("--hold") {
+            let seconds: f64 = paths
+                .get(1)
+                .and_then(|s| s.parse().ok())
+                .expect("--hold <seconds>");
+            hold = Duration::from_secs_f64(seconds);
+            paths.drain(..2);
+        }
         assert!(!paths.is_empty(), "give the bundles to check");
         let app = App::new().unwrap_or_else(|e| {
             eprintln!("no X server to open windows on ({e}): run it under xvfb-run");
@@ -92,7 +105,7 @@ mod linux {
             app.kill_timer(TimerId(1));
             let mut any_failed = false;
             for path in &paths {
-                match check(path, parent) {
+                match check(path, parent, hold) {
                     Ok(line) => println!("ok    {path}: {line}"),
                     Err(e) => {
                         println!("FAIL  {path}: {e}");
@@ -276,13 +289,13 @@ mod linux {
         Ok(plug)
     }
 
-    fn check(path: &str, parent: ParentWindow) -> Result<String, String> {
+    fn check(path: &str, parent: ParentWindow, hold: Duration) -> Result<String, String> {
         // SAFETY: loading a plugin runs its code; these are our own bundles.
         // The library outlives the plugin made from it.
         let library = unsafe { Library::load(path) }.map_err(|e| format!("load: {e}"))?;
         let mut plug = create(&library)?;
 
-        // Opens at its size, with its loop, and runs.
+        // Opens at its size, with its loop, and runs (as long as asked).
         let size = plug.open(parent, 1.0).map_err(|e| format!("open: {e}"))?;
         if size != CONSOLE {
             return Err(format!("opened at {size:?}, not {CONSOLE:?}"));
@@ -290,7 +303,7 @@ mod linux {
         if !plug.has_loop() {
             return Err("the console asked for no descriptor or no timer".into());
         }
-        let asked = plug.run(Duration::from_millis(1500));
+        let asked = plug.run(hold);
         if asked.contains(&Asked::Closed) || !plug.is_open() {
             return Err(format!("the console closed itself: {asked:?}"));
         }
