@@ -3,6 +3,8 @@
 
 # ---- Rust (the shared build folder normally lives outside the tree) --------
 /target/
+# What the console's unit tests draw (src/ui/paint.rs).
+/target-tmp-console/
 
 # ---- Plugin build products -------------------------------------------------
 *.clap
